@@ -1,0 +1,44 @@
+name: Coder docs audit fixtures with Harden-Runner
+
+on:
+  push:
+    branches: [ci/coder-docs-audit-smoke]
+
+permissions: {}
+
+jobs:
+  audit-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Set up Coder's Node version
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.19.0'
+          package-manager-cache: false
+
+      - name: Verify the deployed workflow and run Coder's audit fixtures
+        shell: bash
+        env:
+          CODER_REVISION: 0bb4be58482eb7aaa4e713a4f5a16e160b837f3d
+        run: |
+          mkdir -p "$RUNNER_TEMP/coder-docs-audit"
+          cd "$RUNNER_TEMP/coder-docs-audit"
+          base="https://raw.githubusercontent.com/n00b-bot-rgb/coder/$CODER_REVISION"
+          curl --fail --silent --show-error --retry 2 --max-time 30 -o audit-docs-paths.yaml "$base/.github/workflows/audit-docs-paths.yaml"
+          curl --fail --silent --show-error --retry 2 --max-time 30 -o audit-docs-paths.mjs "$base/site/scripts/audit-docs-paths.mjs"
+          curl --fail --silent --show-error --retry 2 --max-time 30 -o audit-docs-paths.test.mjs "$base/site/scripts/audit-docs-paths.test.mjs"
+          sha256sum --check <<'SHA256'
+          eb7d0028f6df36c5068eaf9ff2ea24f652ab2a6751c98bdc21dafc8ce2fd7613  audit-docs-paths.yaml
+          6522872bd217eb0e6325e1b5e69c914547b5a00ca8706e78a8240fa4be5147a5  audit-docs-paths.mjs
+          f9b386823f211a4fbb0ac3faf1d4f88de98bd69f55bb4f3ec5bc3c33010a1c1c  audit-docs-paths.test.mjs
+          SHA256
+          printf 'Verified Coder revision %s\n' "$CODER_REVISION"
+          node --version
+          npm install --ignore-scripts --no-audit --no-fund --no-package-lock --save-exact vitest@4.1.11
+          ./node_modules/.bin/vitest run --no-cache audit-docs-paths.test.mjs
