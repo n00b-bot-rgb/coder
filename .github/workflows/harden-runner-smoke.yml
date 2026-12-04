@@ -1,0 +1,29 @@
+name: Harden-Runner v2.24.0 audit smoke
+
+on:
+  push:
+    branches: [ci/harden-runner-v224-smoke]
+
+permissions: {}
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Open a connection from a Bash subshell
+        shell: bash
+        run: |
+          # The redirection opens the socket without execing another program.
+          timeout 15s bash -e <<'BASH'
+          (
+            : </dev/tcp/example.com/443
+            printf 'Connected to example.com:443 from Bash process %s\n' "$BASHPID"
+          )
+          :
+          BASH
