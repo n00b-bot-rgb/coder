@@ -1,5 +1,6 @@
 name: Synthetic action pin validation
 on:
+  workflow_call:
   push:
     branches: ['review/ci-action-pins-20261219']
   pull_request:
