@@ -1126,10 +1126,9 @@ jobs:
 
     runs-on: ${{ github.repository_owner == 'coder' && 'depot-ubuntu-24.04-16' || 'ubuntu-latest' }}
 
-    # Forks and Dependabot receive no secrets, so they only build Storybook;
-    # trusted runs snapshot it against Pixel instead.
+    # Fork repositories and untrusted PRs build Storybook without Pixel credentials.
     env:
-      PIXEL_ENABLED: ${{ github.event_name != 'pull_request' || (!github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]') }}
+      PIXEL_ENABLED: ${{ !github.event.repository.fork && (github.event_name != 'pull_request' || (!github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]')) }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
