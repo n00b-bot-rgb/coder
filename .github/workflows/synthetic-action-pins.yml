@@ -1,5 +1,7 @@
 name: Synthetic action pin validation
 on:
+  push:
+    branches: ['review/ci-action-pins-20261219']
   pull_request:
     paths:
       - '.github/workflows/aigateway-prices-refresh.yaml'
