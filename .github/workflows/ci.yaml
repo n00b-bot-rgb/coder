@@ -465,7 +465,7 @@ jobs:
       - name: Set up mise tools
         uses: ./.github/actions/setup-mise
         with:
-          install-args: "go node pnpm protoc protoc-gen-go"
+          install-args: "go node pnpm protoc protoc-gen-go helm"
 
       - name: Install pnpm dependencies
         uses: ./.github/actions/pnpm-install
@@ -559,7 +559,7 @@ jobs:
     # Leave at least 5 minutes after the Go timeout fires, counting the
     # slowest setup steps, for the dump and the artifact uploads. The
     # macOS lane shortens its Go timeout below because its setup is slow.
-    timeout-minutes: ${{ github.event.repository.fork && 60 || 30 }}
+    timeout-minutes: ${{ github.event.repository.fork && 90 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -567,6 +567,10 @@ jobs:
           - ubuntu-latest
           - macos-latest
           - windows-2022
+    # Only install the requested tools. Windows shims otherwise expand PATH
+    # with every tool in mise.toml and exceed the cmd.exe limit.
+    env:
+      MISE_EXEC_AUTO_INSTALL: "false"
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -608,7 +612,7 @@ jobs:
       - name: Set up mise tools
         uses: ./.github/actions/setup-mise
         with:
-          install-args: "go terraform"
+          install-args: "go terraform helm"
 
       - name: Install Go mise tools
         shell: bash
@@ -776,7 +780,7 @@ jobs:
     # `make test` to ensure we receive a trace of running goroutines.
     # Setting this to the timeout +5m should work quite well even if
     # some of the preceding steps are slow.
-    timeout-minutes: ${{ github.event.repository.fork && 60 || 30 }}
+    timeout-minutes: ${{ github.event.repository.fork && 90 || 30 }}
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -792,7 +796,7 @@ jobs:
       - name: Set up mise tools
         uses: ./.github/actions/setup-mise
         with:
-          install-args: "go terraform"
+          install-args: "go terraform helm"
 
       - name: Install Go mise tools
         run: ./.github/scripts/retry.sh -- mise install --locked go:gotest.tools/gotestsum
@@ -851,7 +855,7 @@ jobs:
     # `make test-race` to ensure we receive a trace of running goroutines.
     # Setting this to the timeout +5m should work quite well even if
     # some of the preceding steps are slow.
-    timeout-minutes: ${{ github.event.repository.fork && 60 || 30 }}
+    timeout-minutes: ${{ github.event.repository.fork && 120 || 30 }}
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -867,7 +871,7 @@ jobs:
       - name: Set up mise tools
         uses: ./.github/actions/setup-mise
         with:
-          install-args: "go terraform"
+          install-args: "go terraform helm"
 
       - name: Install Go mise tools
         run: ./.github/scripts/retry.sh -- mise install --locked go:gotest.tools/gotestsum
