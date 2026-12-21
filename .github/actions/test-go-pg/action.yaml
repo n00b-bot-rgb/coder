@@ -57,8 +57,21 @@ inputs:
 runs:
   using: "composite"
   steps:
+    # Leave RAM for the race detector and PostgreSQL on small hosted VMs.
+    - name: Make space for Go builds on GitHub-hosted Linux forks
+      if: github.event.repository.fork && runner.environment == 'github-hosted' && runner.os == 'Linux'
+      shell: bash
+      run: |
+        df -h "$RUNNER_TEMP"
+        available_kib=$(df -Pk "$RUNNER_TEMP" | awk 'NR == 2 {print $4}')
+        if (( available_kib < 24 * 1024 * 1024 )); then
+          # These disposable VMs do not use the preinstalled Android SDK.
+          sudo rm -rf -- /usr/local/lib/android/sdk
+          df -h "$RUNNER_TEMP"
+        fi
+
     - name: Mount tmpfs for Go temp dir (Linux)
-      if: runner.os == 'Linux'
+      if: runner.os == 'Linux' && !(github.event.repository.fork && runner.environment == 'github-hosted')
       shell: bash
       run: | # zizmor: ignore[github-env] GOTMPDIR uses only runner-provided paths.
         # GOTMPDIR holds test binaries and t.TempDir() output. Keep them off
