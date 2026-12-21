@@ -859,7 +859,7 @@ jobs:
     # `make test-race` to ensure we receive a trace of running goroutines.
     # Setting this to the timeout +5m should work quite well even if
     # some of the preceding steps are slow.
-    timeout-minutes: ${{ github.event.repository.fork && 120 || 30 }}
+    timeout-minutes: ${{ github.event.repository.fork && 210 || 30 }}
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -901,11 +901,16 @@ jobs:
       # c.f. discussion on https://github.com/coder/coder/pull/15106
       # Our Linux runners have 16 cores, but we reduce parallelism since race detection adds a lot of overhead.
       # We aim to have parallelism match CPU count (4*4=16) to avoid making flakes worse.
+      # On a standard hosted VM the first two race-instrumented packages
+      # compete with PostgreSQL for RAM. Run one package at a time on forks.
       - name: Run Tests
         uses: ./.github/actions/test-go-pg
+        env:
+          GOMEMLIMIT: ${{ github.event.repository.fork && '2GiB' || 'off' }}
         with:
           postgres-version: "17"
-          test-parallelism-packages: ${{ github.event.repository.fork && '2' || '4' }}
+          test-timeout: ${{ github.event.repository.fork && '45m' || '' }}
+          test-parallelism-packages: ${{ github.event.repository.fork && '1' || '4' }}
           test-parallelism-tests: ${{ github.event.repository.fork && '2' || '4' }}
           race-detection: "true"
           gotestsum-json-file: default
