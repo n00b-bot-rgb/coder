@@ -603,7 +603,11 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      # Standard Windows runners cannot fit the Go modules, build cache and
+      # compiler scratch files on the RAM disk mounted over RUNNER_TEMP.
+      # Use Go's disk-backed defaults there and keep PostgreSQL on R:.
       - name: Setup Go Paths
+        if: runner.os != 'Windows' || !github.event.repository.fork || runner.environment != 'github-hosted'
         uses: ./.github/actions/setup-go-paths
 
       - name: Setup GNU tools (macOS)
